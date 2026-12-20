@@ -20,4 +20,3 @@ Finding the four corners of a skewed document and applying a perspective transfo
 Python OpenCV NumPy Matplotlib
 ```[cite: 21, 22, 31]
 
-اعمله وقول لي عشان أديك اللي بعده (`requirements.txt`).
