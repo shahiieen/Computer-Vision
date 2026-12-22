@@ -1,20 +1,12 @@
-# Campus Pedestrian & Motion-Region Detector
+# 06 — Sports Court Line Detector & Top-Down Tactical View
 
-Detects candidate pedestrian and motion-active regions across a campus walkway scene using grayscale conversion, Gaussian smoothing, edge detection, vertical morphological dilation, and area and aspect-ratio contour filtering.
+Detects court boundary and line markings using edge detection and probabilistic Hough lines, then transforms the angled court view into a top-down tactical projection via homography.
 
-![result](detected_pedestrians.jpg)
+## Output Preview
+![Top-Down Tactical Court View](court_output.jpg)
 
-## Result
-Analyzes `input2.jpg` to highlight candidate pedestrian regions with bounding boxes and labels, saving the output as `detected_pedestrians.jpg`.
-
-## How to run
-git clone https://github.com/shahiieen/Computer-Vision.git
-cd Computer-Vision/06_Pedestrian_Motion_Detector
-pip install -r requirements.txt
-python main.py
-
-## What I learned
-Combining vertical morphological dilation with area and aspect-ratio filtering helps isolate upright human-like regions while reducing background noise.
-
-## Built with
-Python OpenCV NumPy Matplotlib
+## How to Run
+1. Save the input court image inside this folder as `court_input.jpg`.
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
