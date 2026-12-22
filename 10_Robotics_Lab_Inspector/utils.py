@@ -1,48 +1,98 @@
+import math
+import cv2
 import numpy as np
-from PIL import Image, ImageDraw
-from scipy import ndimage
 
 
 def load_image(image_path):
-    return np.array(Image.open(image_path).convert("RGB"))
+    image = cv2.imread(image_path)
+    if image is None:
+        raise FileNotFoundError(f"Could not load image at: {image_path}")
+    return image
 
 
-def inspect_lab_components(image, min_area=2500):
-    gray = np.dot(image[..., :3], [0.2989, 0.5870, 0.1140]).astype(np.float32)
-    smoothed = ndimage.gaussian_filter(gray, sigma=1.5)
-    gx = ndimage.sobel(smoothed, axis=1)
-    gy = ndimage.sobel(smoothed, axis=0)
-    magnitude = np.hypot(gx, gy)
-    edge_mask = magnitude > np.percentile(magnitude, 80)
-    closed = ndimage.binary_closing(edge_mask, structure=np.ones((11, 11)), iterations=2)
-    opened = ndimage.binary_opening(closed, structure=np.ones((7, 7)), iterations=1)
-    labeled, count = ndimage.label(opened)
-    h_img, w_img = gray.shape
-    detections = []
-    for idx in range(1, count + 1):
-        ys, xs = np.where(labeled == idx)
-        if len(xs) == 0 or len(ys) == 0:
-            continue
-        x1, x2 = int(xs.min()), int(xs.max())
-        y1, y2 = int(ys.min()), int(ys.max())
-        area = (x2 - x1) * (y2 - y1)
-        if area >= min_area and y1 > int(h_img * 0.12):
-            region_patch = gray[y1:y2, x1:x2]
-            contrast_score = float(np.std(region_patch)) if region_patch.size > 0 else 0.0
-            tag = "Marker/Sensor Grid" if contrast_score > 45.0 else "Lab Unit"
-            detections.append((tag, (x1, y1, x2, y2)))
-    return detections
+def compute_quad_metrics(pts):
+    pts_2d = np.asarray(pts, dtype=np.float32).reshape(-1, 2)
+    x, y, w, h = cv2.boundingRect(pts_2d.astype(np.int32))
+    dx = float(pts_2d[1][0] - pts_2d[0][0]) if len(pts_2d) >= 2 else 0.0
+    dy = float(pts_2d[1][1] - pts_2d[0][1]) if len(pts_2d) >= 2 else 0.0
+    angle_deg = math.degrees(math.atan2(dy, dx))
+    return {
+        "box": [int(x), int(y), int(w), int(h)],
+        "angle_deg": round(angle_deg, 2),
+    }
 
 
-def draw_lab_annotations(image, detections):
-    pil_img = Image.fromarray(image.copy())
-    draw = ImageDraw.Draw(pil_img)
-    for idx, (tag, (x1, y1, x2, y2)) in enumerate(detections, start=1):
-        color = (0, 210, 140) if "Marker" in tag else (255, 165, 30)
-        draw.rectangle([x1, y1, x2, y2], outline=color, width=3)
-        draw.text((x1, max(y1 - 15, 4)), f"{idx}. {tag}", fill=color)
-    return np.array(pil_img)
+def detect_and_inspect_qr(image):
+    detector = cv2.QRCodeDetector()
+    annotated = image.copy()
+    records = []
+
+    retval, decoded_info, points, _ = detector.detectAndDecodeMulti(image)
+    if retval and points is not None and len(points) > 0:
+        for idx, pts in enumerate(points, start=1):
+            payload = decoded_info[idx - 1] if decoded_info is not None and idx - 1 < len(decoded_info) else ""
+            metrics = compute_quad_metrics(pts)
+            poly = np.asarray(pts, dtype=np.int32).reshape(-1, 1, 2)
+            cv2.polylines(annotated, [poly], isClosed=True, color=(0, 220, 90), thickness=3)
+
+            x, y, _, _ = metrics["box"]
+            status_text = f"#{idx} {payload if payload else 'Unreadable'}"
+            cv2.putText(
+                annotated,
+                status_text,
+                (max(10, x), max(24, y - 10)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6,
+                (0, 180, 70),
+                2,
+            )
+            records.append(
+                {
+                    "id": idx,
+                    "decoded": bool(payload),
+                    "payload": payload,
+                    **metrics,
+                }
+            )
+    else:
+        single_data, single_pts, _ = detector.detectAndDecode(image)
+        if single_pts is not None and len(single_pts) > 0:
+            metrics = compute_quad_metrics(single_pts)
+            poly = np.asarray(single_pts, dtype=np.int32).reshape(-1, 1, 2)
+            cv2.polylines(annotated, [poly], isClosed=True, color=(0, 220, 90), thickness=3)
+            x, y, _, _ = metrics["box"]
+            status_text = single_data if single_data else "QR Detected"
+            cv2.putText(
+                annotated,
+                status_text,
+                (max(10, x), max(24, y - 10)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6,
+                (0, 180, 70),
+                2,
+            )
+            records.append(
+                {
+                    "id": 1,
+                    "decoded": bool(single_data),
+                    "payload": single_data,
+                    **metrics,
+                }
+            )
+
+    summary = f"QR Codes Inspected: {len(records)}"
+    cv2.rectangle(annotated, (10, 10), (310, 44), (25, 25, 25), -1)
+    cv2.putText(
+        annotated,
+        summary,
+        (20, 34),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.65,
+        (255, 255, 255),
+        2,
+    )
+    return annotated, records
 
 
 def save_result(image, output_path):
-    Image.fromarray(image).save(output_path)
+    cv2.imwrite(output_path, image)
