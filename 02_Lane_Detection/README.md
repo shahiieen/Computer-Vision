@@ -2,7 +2,7 @@
 
 Detects road lane markings from dashcam-style highway imagery using grayscale conversion, Gaussian blur, Canny edge detection, a trapezoidal region-of-interest mask, and Hough line detection with slope-based left and right lane separation.
 
-![demo](demo.gif)
+![result](detected_lanes.jpg)
 
 ## Result
 Separates and overlays detected left and right lane lines on highway road frames using Canny edges and Hough lines.
