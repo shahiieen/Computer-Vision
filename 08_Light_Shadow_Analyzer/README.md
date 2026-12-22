@@ -1,20 +1,12 @@
-# Directional Light & Shadow Region Analyzer
+# 08 — Photogrammetric Fruit & Produce Sizer
 
-Analyzes directional lighting and shadow regions across an architectural brick surface using luminance conversion, Gaussian smoothing, percentile thresholding, and color-coded region overlays.
+Segments ripe red produce items on a flat surface using HSV color thresholding and morphological cleanup, extracts bounding boxes and pixel dimensions, and exports an annotated image with item counts and relative size metrics.
 
-![result](analyzed_light_shadow.jpg)
+## Output Preview
+![Segmented and Sized Produce](produce_output.jpg)
 
-## Result
-Evaluates `input4.jpg` to highlight high-luminance lit areas and low-luminance shadow regions with percentage statistics, saving the output as `analyzed_light_shadow.jpg`.
-
-## How to run
-git clone https://github.com/shahiieen/Computer-Vision.git
-cd Computer-Vision/08_Light_Shadow_Analyzer
-pip install -r requirements.txt
-python main.py
-
-## What I learned
-Smoothing luminance before percentile thresholding helps separate broad directional light and shadow zones from fine surface brick texture.
-
-## Built with
-Python NumPy SciPy Pillow Matplotlib
+## How to Run
+1. Save the input produce image inside this folder as `produce_input.jpg`.
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
