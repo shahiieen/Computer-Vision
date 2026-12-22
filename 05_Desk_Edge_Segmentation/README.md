@@ -1,20 +1,20 @@
-# Office-Desk Edge & Contour Segmentation
+# Automated Bubble-Sheet Exam Grader
 
-Segments objects and structural boundaries on an office desk scene using grayscale conversion, Gaussian blur, Canny edge detection, morphological dilation, and area-filtered contour extraction.
+Rectifies photographed multiple-choice bubble sheets using perspective homography, applies adaptive thresholding, measures bubble fill ratios, and scores responses against an answer key[cite: 12].
 
-![result](segmented_desk.jpg)
+![result](graded_sheet.jpg)
 
 ## Result
-Detects edges and outlines segmented regions on `input1.jpg` with bounding boxes and labels, saving the output as `segmented_desk.jpg`.
+Processes a bubble-sheet image through rectification, adaptive thresholding, and bubble fill-ratio evaluation to produce `graded_sheet.jpg`[cite: 12].
 
 ## How to run
 git clone https://github.com/shahiieen/Computer-Vision.git
 cd Computer-Vision/05_Desk_Edge_Segmentation
 pip install -r requirements.txt
-python main.py
+jupyter notebook
 
 ## What I learned
-Combining Canny edge detection with morphological dilation and minimum contour area filtering connects broken edges and highlights main desk objects cleanly.
+Combining perspective rectification with adaptive thresholding and fill-ratio checks makes bubble detection more consistent across lighting variations[cite: 12].
 
 ## Built with
 Python OpenCV NumPy Matplotlib
