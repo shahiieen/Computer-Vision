@@ -14,10 +14,10 @@ def region_of_interest(edges):
     polygon = np.array(
         [
             [
-                (int(w * 0.10), h),
-                (int(w * 0.43), int(h * 0.58)),
-                (int(w * 0.57), int(h * 0.58)),
-                (int(w * 0.90), h),
+                (int(w * 0.05), h),
+                (int(w * 0.35), int(h * 0.50)),
+                (int(w * 0.65), int(h * 0.50)),
+                (int(w * 0.95), h),
             ]
         ],
         dtype=np.int32,
@@ -27,7 +27,7 @@ def region_of_interest(edges):
     return cv2.bitwise_and(edges, mask)
 
 
-def separate_lane_lines(lines, y_min, y_max):
+def separate_lane_lines(lines):
     left_lines = []
     right_lines = []
     if lines is None:
@@ -37,7 +37,7 @@ def separate_lane_lines(lines, y_min, y_max):
         if x2 == x1:
             continue
         slope = (y2 - y1) / (x2 - x1)
-        if abs(slope) < 0.35 or abs(slope) > 2.5:
+        if abs(slope) < 0.25 or abs(slope) > 4.0:
             continue
         if slope < 0:
             left_lines.append((x1, y1, x2, y2))
@@ -47,20 +47,19 @@ def separate_lane_lines(lines, y_min, y_max):
 
 
 def detect_lanes(image):
-    h, w = image.shape[:2]
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
-    edges = cv2.Canny(blurred, 50, 150)
+    edges = cv2.Canny(blurred, 35, 120)
     roi_edges = region_of_interest(edges)
     lines = cv2.HoughLinesP(
         roi_edges,
         rho=1,
         theta=np.pi / 180,
-        threshold=35,
-        minLineLength=35,
-        maxLineGap=25,
+        threshold=20,
+        minLineLength=20,
+        maxLineGap=30,
     )
-    left_lines, right_lines = separate_lane_lines(lines, int(h * 0.58), h)
+    left_lines, right_lines = separate_lane_lines(lines)
     result = image.copy()
     for x1, y1, x2, y2 in left_lines:
         cv2.line(result, (x1, y1), (x2, y2), (0, 255, 0), 4)
