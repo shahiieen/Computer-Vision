@@ -1,20 +1,12 @@
-# Automated Bubble-Sheet Exam Grader
+# 05 — Automated Bubble-Sheet Exam Grader
 
-Rectifies photographed multiple-choice bubble sheets using perspective homography, applies adaptive thresholding, measures bubble fill ratios, and scores responses against an answer key[cite: 12].
+Detects multiple-choice answer bubbles on an exam sheet using adaptive thresholding and contour analysis, measures fill ratios to identify marked choices, grades against an answer key, and saves an annotated output image.
 
-![result](graded_sheet.jpg)
+## Output Preview
+![Graded Bubble Sheet](bubble_output.jpg)
 
-## Result
-Processes a bubble-sheet image through rectification, adaptive thresholding, and bubble fill-ratio evaluation to produce `graded_sheet.jpg`[cite: 12].
-
-## How to run
-git clone https://github.com/shahiieen/Computer-Vision.git
-cd Computer-Vision/05_Desk_Edge_Segmentation
-pip install -r requirements.txt
-jupyter notebook
-
-## What I learned
-Combining perspective rectification with adaptive thresholding and fill-ratio checks makes bubble detection more consistent across lighting variations[cite: 12].
-
-## Built with
-Python OpenCV NumPy Matplotlib
+## How to Run
+1. Save the input bubble-sheet image inside this folder as `bubble_input.jpg`.
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
