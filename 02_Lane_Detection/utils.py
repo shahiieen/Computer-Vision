@@ -32,8 +32,11 @@ def separate_lane_lines(lines):
     right_lines = []
     if lines is None:
         return left_lines, right_lines
-    for line in lines:
-        x1, y1, x2, y2 = line[0]
+    for item in lines:
+        coords = np.asarray(item).flatten()
+        if coords.size < 4:
+            continue
+        x1, y1, x2, y2 = int(coords[0]), int(coords[1]), int(coords[2]), int(coords[3])
         if x2 == x1:
             continue
         slope = (y2 - y1) / (x2 - x1)
