@@ -2,7 +2,7 @@
 
 Stitches overlapping images into a wide panorama using feature detection and matching, Lowe's ratio test, RANSAC homography estimation, perspective warping, and overlap blending[cite: 11].
 
-![result](panorama_result(1).jpg)
+![result](panorama_result.jpg)
 
 ## Result
 Aligns overlapping views via RANSAC homography and inverse/perspective warping to generate `panorama_result.jpg`[cite: 11].
