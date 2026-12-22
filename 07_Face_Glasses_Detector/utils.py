@@ -11,36 +11,34 @@ def load_image(image_path):
 
 def detect_face_and_glasses(image):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    equalized = cv2.equalizeHist(gray)
-    face_cascade = cv2.CascadeClassifier(
-        cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-    )
-    eye_cascade = cv2.CascadeClassifier(
-        cv2.data.haarcascades + "haarcascade_eye.xml"
-    )
-    faces = face_cascade.detectMultiScale(
-        equalized, scaleFactor=1.1, minNeighbors=5, minSize=(80, 80)
-    )
+    blurred = cv2.GaussianBlur(gray, (5, 5), 0)
+    grad_x = cv2.Sobel(blurred, cv2.CV_32F, 1, 0, ksize=3)
+    grad_y = cv2.Sobel(blurred, cv2.CV_32F, 0, 1, ksize=3)
+    magnitude = cv2.magnitude(grad_x, grad_y)
+    edge_map = np.uint8(np.clip(magnitude, 0, 255))
+    _, thresh = cv2.threshold(edge_map, 85, 255, cv2.THRESH_BINARY)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
+    closed = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel, iterations=2)
+    contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    h_img, w_img = gray.shape
     detections = []
-    for (x, y, w, h) in faces:
-        roi_gray = equalized[y : y + int(h * 0.65), x : x + w]
-        eyes = eye_cascade.detectMultiScale(
-            roi_gray, scaleFactor=1.1, minNeighbors=4, minSize=(20, 20)
-        )
-        eye_band = equalized[y + int(h * 0.25) : y + int(h * 0.52), x + int(w * 0.15) : x + int(w * 0.85)]
-        glasses_detected = False
-        if eye_band.size > 0:
-            edges = cv2.Canny(cv2.GaussianBlur(eye_band, (3, 3), 0), 60, 150)
-            edge_density = np.mean(edges > 0)
-            if len(eyes) >= 1 and edge_density > 0.09:
-                glasses_detected = True
-        detections.append(
-            {
-                "face": (x, y, w, h),
-                "eyes": [(x + ex, y + ey, ew, eh) for (ex, ey, ew, eh) in eyes],
-                "glasses": glasses_detected,
-            }
-        )
+    for cnt in contours:
+        x, y, w, h = cv2.boundingRect(cnt)
+        area = w * h
+        ratio = h / float(w) if w > 0 else 0
+        if area >= 4000 and 0.85 <= ratio <= 1.65 and y < int(h_img * 0.65):
+            eye_band = edge_map[
+                y + int(h * 0.25) : y + int(h * 0.52),
+                x + int(w * 0.15) : x + int(w * 0.85),
+            ]
+            glasses_detected = bool(eye_band.size > 0 and np.mean(eye_band > 70) > 0.12)
+            detections.append(
+                {
+                    "face": (x, y, w, h),
+                    "eyes": [],
+                    "glasses": glasses_detected,
+                }
+            )
     return detections
 
 
@@ -60,8 +58,6 @@ def draw_face_annotations(image, detections):
             color,
             2,
         )
-        for (ex, ey, ew, eh) in det["eyes"]:
-            cv2.rectangle(output, (ex, ey), (ex + ew, ey + eh), (255, 220, 0), 1)
     return output
 
 
