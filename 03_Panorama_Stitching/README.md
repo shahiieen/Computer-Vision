@@ -1,20 +1,20 @@
 # Landmark & Campus Panorama Stitcher
 
-Stitches overlapping campus and landmark photographs into a wide panoramic view using OpenCV stitching with smooth boundary blending and border cropping.
+Stitches overlapping images into a wide panorama using feature detection and matching, Lowe's ratio test, RANSAC homography estimation, perspective warping, and overlap blending[cite: 11].
 
 ![result](panorama_result.jpg)
 
 ## Result
-Combines overlapping campus plaza and building images into a clean panoramic output saved as `panorama_result.jpg`.
+Aligns overlapping views via RANSAC homography and inverse/perspective warping to generate `panorama_result.jpg`[cite: 11].
 
 ## How to run
 git clone https://github.com/shahiieen/Computer-Vision.git
 cd Computer-Vision/03_Panorama_Stitching
 pip install -r requirements.txt
-python main.py
+jupyter notebook
 
 ## What I learned
-Combining OpenCV panorama stitching with feature-based alignment and smooth overlap blending prevents distortion and produces clean wide-angle views.
+Filtering descriptor matches with a ratio test and estimating homography with RANSAC prevents outlier matches from distorting the stitched panorama[cite: 11].
 
 ## Built with
 Python OpenCV NumPy Matplotlib
