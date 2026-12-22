@@ -9,27 +9,22 @@ def load_image(image_path):
     return image
 
 
-def detect_pedestrian_regions(image, min_area=1800):
+def detect_pedestrian_regions(image, min_area=1500):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
-    hog = cv2.HOGDescriptor()
-    hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
-    rects, _ = hog.detectMultiScale(blurred, winStride=(8, 8), padding=(8, 8), scale=1.05)
-    valid_rects = []
-    for (x, y, w, h) in rects:
-        if w * h >= min_area:
-            valid_rects.append((x, y, w, h))
-    if not valid_rects:
-        edges = cv2.Canny(blurred, 60, 160)
-        kernel = np.ones((7, 3), np.uint8)
-        dilated = cv2.dilate(edges, kernel, iterations=2)
-        contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        h_img, w_img = gray.shape
-        for cnt in contours:
-            x, y, w, h = cv2.boundingRect(cnt)
-            if w * h >= min_area and h > w * 1.2 and y > int(h_img * 0.25):
-                valid_rects.append((x, y, w, h))
-    return valid_rects
+    edges = cv2.Canny(blurred, 55, 165)
+    vertical_kernel = np.ones((9, 3), np.uint8)
+    dilated = cv2.dilate(edges, vertical_kernel, iterations=2)
+    contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    h_img, w_img = gray.shape
+    boxes = []
+    for cnt in contours:
+        x, y, w, h = cv2.boundingRect(cnt)
+        area = w * h
+        aspect_ratio = h / float(w) if w > 0 else 0
+        if area >= min_area and 1.15 <= aspect_ratio <= 4.5 and y > int(h_img * 0.2):
+            boxes.append((x, y, w, h))
+    return boxes
 
 
 def draw_detections(image, boxes):
