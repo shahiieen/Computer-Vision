@@ -9,82 +9,112 @@ def load_image(image_path):
     return image
 
 
-def order_points(pts):
-    rect = np.zeros((4, 2), dtype="float32")
-    s = pts.sum(axis=1)
-    rect[0] = pts[np.argmin(s)]
-    rect[2] = pts[np.argmax(s)]
-    diff = np.diff(pts, axis=1)
-    rect[1] = pts[np.argmin(diff)]
-    rect[3] = pts[np.argmax(diff)]
-    return rect
-
-
-def rectify_sheet(image):
-    h, w = image.shape[:2]
+def preprocess_sheet(image):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray, (5, 5), 0)
-    edges = cv2.Canny(blurred, 50, 150)
-    contours, _ = cv2.findContours(edges, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    contours = sorted(contours, key=cv2.contourArea, reverse=True)
-    for cnt in contours:
-        peri = cv2.arcLength(cnt, True)
-        approx = cv2.approxPolyDP(cnt, 0.02 * peri, True)
-        if len(approx) == 4 and cv2.contourArea(approx) > (h * w * 0.20):
-            rect = order_points(approx.reshape(4, 2))
-            dst = np.array(
-                [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]],
-                dtype="float32",
-            )
-            matrix = cv2.getPerspectiveTransform(rect, dst)
-            return cv2.warpPerspective(image, matrix, (w, h))
-    return image.copy()
-
-
-def grade_bubble_sheet(image, answer_key=None, num_questions=5, choices_per_q=4):
-    if answer_key is None:
-        answer_key = [0] * num_questions
-    rectified = rectify_sheet(image)
-    gray = cv2.cvtColor(rectified, cv2.COLOR_BGR2GRAY)
     thresh = cv2.adaptiveThreshold(
-        gray,
+        blurred,
         255,
         cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
         cv2.THRESH_BINARY_INV,
         25,
         8,
     )
+    return gray, blurred, thresh
+
+
+def find_bubble_candidates(thresh, min_size=12, max_size=90, min_area=80):
     contours, _ = cv2.findContours(thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    bubbles = []
+    candidates = []
     for cnt in contours:
         x, y, w, h = cv2.boundingRect(cnt)
-        aspect = w / float(h) if h > 0 else 0.0
         area = cv2.contourArea(cnt)
-        if 12 <= w <= 90 and 12 <= h <= 90 and 0.75 <= aspect <= 1.35 and area >= 100:
+        aspect = w / float(h) if h > 0 else 0.0
+        if min_size <= w <= max_size and min_size <= h <= max_size and 0.7 <= aspect <= 1.4 and area >= min_area:
             roi = thresh[y : y + h, x : x + w]
             fill_ratio = float(np.count_nonzero(roi)) / float(w * h)
-            bubbles.append((x, y, w, h, fill_ratio))
-    bubbles.sort(key=lambda b: (b[1] // 30, b[0]))
-    annotated = rectified.copy()
-    correct_count = 0
-    total_q = min(num_questions, max(1, len(bubbles) // choices_per_q))
-    for q_idx in range(total_q):
-        group = bubbles[q_idx * choices_per_q : (q_idx + 1) * choices_per_q]
-        if len(group) < choices_per_q:
-            continue
-        best_choice = max(range(len(group)), key=lambda idx: group[idx][4])
-        best_fill = group[best_choice][4]
-        is_marked = best_fill > 0.35
-        is_correct = is_marked and (best_choice == answer_key[q_idx])
+            candidates.append(
+                {
+                    "x": int(x),
+                    "y": int(y),
+                    "w": int(w),
+                    "h": int(h),
+                    "cx": int(x + w / 2),
+                    "cy": int(y + h / 2),
+                    "fill_ratio": fill_ratio,
+                }
+            )
+    candidates.sort(key=lambda b: (b["cy"] // 25, b["cx"]))
+    return candidates
+
+
+def grade_sheet(image, answer_key=None, choices_per_question=5, fill_threshold=0.35):
+    _, _, thresh = preprocess_sheet(image)
+    candidates = find_bubble_candidates(thresh)
+    annotated = image.copy()
+
+    num_questions = len(candidates) // choices_per_question
+    if num_questions == 0:
+        cv2.putText(
+            annotated,
+            "No complete question rows detected",
+            (20, 40),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.75,
+            (0, 0, 255),
+            2,
+        )
+        return annotated, 0, 0, []
+
+    if answer_key is None or len(answer_key) < num_questions:
+        base_key = answer_key if answer_key else []
+        answer_key = list(base_key) + [0] * (num_questions - len(base_key))
+
+    correct = 0
+    results = []
+
+    for q_idx in range(num_questions):
+        row = candidates[q_idx * choices_per_question : (q_idx + 1) * choices_per_question]
+        row = sorted(row, key=lambda b: b["cx"])
+        best_idx = max(range(len(row)), key=lambda i: row[i]["fill_ratio"])
+        best_fill = row[best_idx]["fill_ratio"]
+        marked = best_idx if best_fill >= fill_threshold else -1
+        expected = answer_key[q_idx]
+        is_correct = marked == expected
         if is_correct:
-            correct_count += 1
-        for c_idx, (x, y, w, h, _) in enumerate(group):
-            if c_idx == best_choice and is_marked:
-                color = (0, 220, 0) if is_correct else (0, 0, 255)
-                cv2.rectangle(annotated, (x, y), (x + w, y + h), color, 3)
-            elif c_idx == answer_key[q_idx]:
-                cv2.rectangle(annotated, (x, y), (x + w, y + h), (255, 180, 0), 2)
-    return annotated, correct_count, total_q
+            correct += 1
+
+        results.append(
+            {
+                "question": q_idx + 1,
+                "marked": marked,
+                "expected": expected,
+                "correct": is_correct,
+            }
+        )
+
+        for c_idx, b in enumerate(row):
+            pt1 = (b["x"], b["y"])
+            pt2 = (b["x"] + b["w"], b["y"] + b["h"])
+            if c_idx == marked and is_correct:
+                cv2.rectangle(annotated, pt1, pt2, (0, 200, 0), 2)
+            elif c_idx == marked and not is_correct:
+                cv2.rectangle(annotated, pt1, pt2, (0, 0, 255), 2)
+            elif c_idx == expected:
+                cv2.rectangle(annotated, pt1, pt2, (255, 160, 0), 2)
+
+    score_text = f"Score: {correct}/{num_questions}"
+    cv2.rectangle(annotated, (10, 10), (260, 46), (25, 25, 25), -1)
+    cv2.putText(
+        annotated,
+        score_text,
+        (20, 36),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.7,
+        (255, 255, 255),
+        2,
+    )
+    return annotated, correct, num_questions, results
 
 
 def save_result(image, output_path):
