@@ -1,20 +1,20 @@
 # Ring-Road Lane & Vehicle-Edge Detector
 
-Detects road lane markings from dashcam-style highway imagery using grayscale conversion, Gaussian blur, Canny edge detection, a trapezoidal region-of-interest mask, and Hough line detection with slope-based left and right lane separation.
+Detects left and right road lane markings from highway or dashcam images using grayscale conversion, Gaussian blur, Canny edges, trapezoidal ROI masking, Hough line transform, and slope-based separation[cite: 11].
 
 ![result](detected_lanes.jpg)
 
 ## Result
-Separates and overlays detected left and right lane lines on highway road frames using Canny edges and Hough lines.
+Processes the road image through Canny edge detection, trapezoidal ROI filtering, and Hough line separation to highlight left and right lane segments in `detected_lanes.jpg`[cite: 11].
 
 ## How to run
 git clone https://github.com/shahiieen/Computer-Vision.git
 cd Computer-Vision/02_Lane_Detection
 pip install -r requirements.txt
-python main.py
+jupyter notebook
 
 ## What I learned
-Filtering detected Hough lines by slope and restricting processing to a trapezoidal road region removes background edges and isolates left and right lane boundaries.
+Restricting Hough line detection to a trapezoidal road region and filtering slopes separates left and right lane markings from background noise[cite: 11].
 
 ## Built with
 Python OpenCV NumPy Matplotlib
