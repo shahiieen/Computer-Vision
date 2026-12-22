@@ -1,22 +1,20 @@
 # Automatic Document & ID Scanner
 
-Turns an angled photo of a document or ID card into a flat, rectified scan using Canny edge detection, four-corner contour approximation, homography perspective warping, and adaptive thresholding.
+Rectifies angled document or ID photos into a clean flat scan using Canny edge detection, quadrilateral contour approximation, perspective homography warping, and adaptive thresholding.
 
-![demo](demo.gif)
+![result](scanned_document.jpg)
 
 ## Result
-Rectifies angled page photos into flat scans with adaptive threshold binarization.
+Processes `input1.jpg` through edge detection, four-point perspective warping, and adaptive thresholding to produce a rectified scan saved as `scanned_document.jpg`.
 
 ## How to run
 git clone https://github.com/shahiieen/Computer-Vision.git
 cd Computer-Vision/01_Document_Scanner
 pip install -r requirements.txt
-python main.py
+jupyter notebook
 
 ## What I learned
-Finding the four corners of a skewed document and applying a perspective transform flattens angled views into a clean scan. Adaptive thresholding helps keep text and borders readable under uneven lighting.
+Ordering four detected corners consistently and applying adaptive thresholding after perspective warping produces clean, readable scans even under uneven lighting.
 
 ## Built with
 Python OpenCV NumPy Matplotlib
-```[cite: 21, 22, 31]
-
